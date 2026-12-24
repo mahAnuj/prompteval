@@ -1,0 +1,26 @@
+# agents-loop-engine config (mahAnuj/agents-loop-engine, docs/SETUP.md).
+# Inert until the engine runs this repo; the daily digest already reads it.
+repo: mahAnuj/prompteval
+rules_files: [AGENTS.md]
+gates:                            # the same four checks as ci.yml; AGENTS.md says all must pass
+  - python3 -m pip install --quiet uv
+  - uv sync --all-extras --dev
+  - uv run ruff check .
+  - uv run ruff format --check .
+  - uv run mypy src tests
+  - uv run pytest -q
+required_checks: ["check (3.12)", "check (3.13)"]   # ci.yml's matrix jobs
+protected_paths:
+  - action.yml                    # what users run in their own CI
+  - action/**
+  - pyproject.toml                # version and dependencies: releases are the owner's
+  - src/prompteval/version.py
+  - CHANGELOG.md
+cadence:
+  build_cycles_per_day: 1
+max_turns: 60
+agents: [prioritiser, architect, backend-engineer, docs-writer, qa]
+budget:
+  weekly_share: 0.10
+  pause_above_account_use: 0.85
+  relax_below_account_use: 0.5
