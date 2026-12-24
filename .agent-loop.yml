@@ -1,7 +1,7 @@
 # agents-loop-engine config (mahAnuj/agents-loop-engine, docs/SETUP.md).
 # Run from the engine (factory.yml) with the GitHub Apps' tokens; nothing stored here.
 repo: mahAnuj/prompteval
-route: engine-dry                 # the engine plans this repo and prints it; `engine` runs it
+route: engine                     # run from the engine (factory.yml); `engine-dry` only plans
 rules_files: [AGENTS.md]
 gates:                            # the same four checks as ci.yml; AGENTS.md says all must pass
   - python3 -m pip install --quiet uv
@@ -21,6 +21,7 @@ cadence:
   build_cycles_per_day: 1
 max_turns: 60
 agents: [prioritiser, architect, backend-engineer, docs-writer, qa]
+allowed_authors: ["anuj-loop-builder[bot]"]   # the loop judges and merges only its own PRs
 budget:
   weekly_share: 0.10
   pause_above_account_use: 0.85
