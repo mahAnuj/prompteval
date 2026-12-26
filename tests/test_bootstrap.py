@@ -11,6 +11,7 @@ import pytest
 from click.testing import CliRunner
 
 from prompteval.bootstrap import (
+    DEFAULT_GENERATOR,
     DRAFT_MARKER,
     _dataset_rows,
     estimate_cost,
@@ -192,7 +193,7 @@ def test_cli_bootstrap_then_run_warns_about_drafts(
         )  # nothing spent, nothing written
         made = CliRunner().invoke(main, ["bootstrap", "--prompt", "prompt.txt", "--yes"])
     assert made.exit_code == 0, made.output
-    assert "One call to gpt-4.1-mini, about $" in made.output
+    assert f"One call to {DEFAULT_GENERATOR}, about $" in made.output
     assert "Read evals/BOOTSTRAP.md first" in made.output
     assert (tmp_path / "criteria" / "prompt.md").exists()  # named after prompt.txt
 

@@ -18,6 +18,7 @@ import pytest
 from click.testing import CliRunner
 
 from prompteval.cli import main
+from prompteval.defaults import DEFAULT_MODEL
 from prompteval.init import bootstrap
 
 EXPECTED_FILES = {
@@ -103,8 +104,8 @@ def test_eval_template_references_v01_api(tmp_path: Path) -> None:
     assert "Eval" in eval_py
     assert "scorer" in eval_py
     assert "llm_judge" in eval_py
-    # Default model — confirmed in IMPLEMENTATION_PLAN.md decisions log.
-    assert "gpt-4o-mini" in eval_py
+    # The template writes the default model out, so it must follow defaults.py.
+    assert f'model="{DEFAULT_MODEL}"' in eval_py
 
 
 def test_env_example_points_at_openai_not_anthropic(tmp_path: Path) -> None:

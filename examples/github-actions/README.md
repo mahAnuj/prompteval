@@ -44,6 +44,6 @@ just look at the HTML report on each PR.
 ## Cost note
 
 The workflow runs your eval twice per PR (baseline + candidate). With a
-20-example dataset at `gpt-4o-mini` rates (~$0.0002/call), that's roughly
-$0.008 per PR — basically free. With larger datasets or pricier models, factor
+20-example dataset at `gpt-6-luna` rates (~$0.0004/call), that's roughly
+$0.02 per PR — basically free. With larger datasets or pricier models, factor
 that into your CI budget.

@@ -13,6 +13,7 @@ from click.testing import CliRunner
 from prompteval.cli import main
 from prompteval.compare import compute_comparison, render_markdown, render_text
 from prompteval.compare.pairwise import (
+    DEFAULT_JUDGES,
     PAIRWISE_SCORER,
     baseline_with_pairwise,
     default_judge,
@@ -126,8 +127,8 @@ def test_judge_cost_and_notes() -> None:
 
 
 def test_default_judge_avoids_the_compared_models_and_warns_otherwise() -> None:
-    a, b = _run("v1", ["x"], model="gpt-4.1-mini"), _run("v2", ["y"], model="gpt-4o")
-    assert default_judge(a, b) == "gpt-4o-mini"
+    a, b = _run("v1", ["x"], model=DEFAULT_JUDGES[0]), _run("v2", ["y"], model="gpt-4o")
+    assert default_judge(a, b) == DEFAULT_JUDGES[1]
     result = judge_pairwise(a, b, client=_judge("quality"), model="gpt-4o")
     assert any("also one of the models being compared" in n for n in pairwise_notes(result, a, b))
 
@@ -158,7 +159,7 @@ def test_cli_compare_pairwise(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         )
     assert result.exit_code == 0, result.output
     assert PAIRWISE_SCORER in result.output
-    assert "Note: Pairwise judge gpt-4.1-mini" in result.output
+    assert f"Note: Pairwise judge {DEFAULT_JUDGES[0]}" in result.output
     assert "Pairwise judge" in (tmp_path / "r.md").read_text()
 
 

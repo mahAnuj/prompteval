@@ -43,10 +43,14 @@ commands: `init`, `bootstrap`, `criteria`, `dataset`, `demo`, `models`, `run`, `
   built-in scorers that `prompteval scorer` lists and copies out.
 - **`eval/judge.py`** — LLM-as-judge scoring. **The only module that needs a
   live `OPENAI_API_KEY`.**
+- **`defaults.py`** — the models used when the user names none, and the settings
+  they need (OpenAI's GPT-6 models take `temperature` only with
+  `reasoning_effort="none"`). Change a default model here; the `init` template
+  repeats the name and a test keeps the two equal.
 - **`eval/persistence.py`** — writes and reads run artifacts, so `compare` can
   work across two separate invocations.
-- **`cost/pricing.yaml`** — per-model token prices (5 models: gpt-4o,
-  gpt-4o-mini, gpt-4.1, gpt-4.1-mini, gpt-4.1-nano). **This is the file to edit
+- **`cost/pricing.yaml`** — per-model token prices (7 models: the two
+  defaults, gpt-6-luna and gpt-6.1-terra, and five that OpenAI is retiring). **This is the file to edit
   when prices change or a model is added** — nothing else hardcodes pricing.
   **`cost/catalog.py` + `cost/catalog.json`** — ~3,900 models from LiteLLM's
   price list (MIT) and OpenRouter, matched to the provider by `base_url`.

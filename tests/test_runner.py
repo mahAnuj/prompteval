@@ -15,6 +15,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from prompteval import Eval, Example, run_eval, scorer
+from prompteval.defaults import DEFAULT_MODEL
 from prompteval.eval.runner import (
     _call_scorer,
     _load_dataset,
@@ -122,7 +123,7 @@ def test_eval_rejects_undecorated_function_in_scorers() -> None:
 def test_eval_accepts_valid_scorers() -> None:
     eval_def = Eval(name="good", dataset="x.jsonl", scorers=[always_one])
     assert eval_def.scorers == [always_one]
-    assert eval_def.model == "gpt-4o-mini"  # default
+    assert eval_def.model == DEFAULT_MODEL
 
 
 # ---------------------------------------------------------------------------

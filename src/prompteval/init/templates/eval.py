@@ -39,7 +39,7 @@ def mentions_required_terms(output: str, expected: dict) -> float:
 def professional_tone(output: str, expected: dict) -> float:
     """LLM-as-judge: rate the tone of the support reply on a 0-1 scale.
 
-    Uses gpt-4o-mini as the judge — cheap and good enough for most rubrics.
+    Uses gpt-6-luna as the judge — cheap and good enough for most rubrics.
     Tune the rubric for your domain; rubric quality dominates judge cost.
     """
     return llm_judge(
@@ -57,7 +57,9 @@ eval = Eval(
     name="support-assistant",
     dataset="dataset.jsonl",
     scorers=[mentions_required_terms, professional_tone],
-    # Default model: gpt-4o-mini ($0.15/$0.60 per 1M tokens — under a cent per
-    # full eval run). Override per-run with: prompteval run --model gpt-4o
-    model="gpt-4o-mini",
+    # Default model: gpt-6-luna ($0.10/$0.50 per 1M tokens — about a cent per
+    # full eval run). Override per-run with: prompteval run --model gpt-6.2-sol
+    # It reasons before it answers. If your app turns that off, do the same here:
+    # prompteval run --param reasoning_effort=none
+    model="gpt-6-luna",
 )
