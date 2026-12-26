@@ -26,7 +26,7 @@ Other tools can show you that version B costs less and scores two points higher.
 [![PyPI downloads](https://img.shields.io/pypi/dm/prompteval-delta)](https://pypistats.org/packages/prompteval-delta)
 [![GitHub stars](https://img.shields.io/github/stars/mahAnuj/prompteval?style=flat)](https://github.com/mahAnuj/prompteval/stargazers)
 
-> **Alpha — v0.3.0, on PyPI as [`prompteval-delta`](https://pypi.org/project/prompteval-delta/).**
+> **Alpha — v0.4.0, on PyPI as [`prompteval-delta`](https://pypi.org/project/prompteval-delta/).**
 > **Do not `pip install prompteval`** — that name on PyPI belongs to an
 > unrelated project. The import and the command are still `prompteval`. The
 > public API may still change before 1.0. Stars and issues welcome.
@@ -483,7 +483,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: mahAnuj/prompteval@v0.3.0
+      - uses: mahAnuj/prompteval@v0.4.0
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         with:
@@ -491,7 +491,7 @@ jobs:
           fail-on: cost+10%,quality-5%
 ```
 
-Pin a release tag (`@v0.3.0`, or whatever is newest on the releases page);
+Pin a release tag (`@v0.4.0`, or whatever is newest on the releases page);
 bump it when you want a newer version.
 
 It runs the PR base's version of the prompt and the head version on the same
@@ -523,7 +523,7 @@ Living source of truth lives in **[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.m
 week-by-week status table, decisions log, explicit non-goals, and post-v1 roadmap.
 That file is updated the same commit any code ships; this README only summarises.
 
-**As of 12 Nov 2026 (v0.3.0).** `init`, `bootstrap`, `run`, `compare`,
+**As of 26 Dec 2026 (v0.4.0).** `init`, `bootstrap`, `run`, `compare`,
 `sweep`, `noise`, `criteria`, `dataset`, `ui`, `models` and `scorer` CLIs; a local
 UI; AI-drafted
 evals; side-by-side judging against your own criteria; Claude Code as a
@@ -532,7 +532,7 @@ OpenAI-compatible provider; paired deltas with bootstrap CIs; verdicts decided
 by non-inferiority against a margin; CI gates on the worst plausible case; the
 error rate as a quality metric; judge cost reported on its own line; HTML and
 Markdown reports; and a GitHub Action that comments on pull requests.
-**361/361 tests green.** What changed is in [CHANGELOG.md](CHANGELOG.md).
+**391/391 tests green.** What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 Still alpha: treat the public API as movable until 1.0.
 
