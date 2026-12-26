@@ -44,3 +44,18 @@ jobs:
         run: |
           uv run prompteval --version
           uv run prompteval hello
+
+  # `pip install prompteval-delta` brings the newest openai client, while the
+  # job above tests the one in uv.lock. Not a required check: a break here is
+  # upstream news, not a reason to hold every change.
+  newest-openai:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv sync --all-extras --dev
+      - run: uv pip install --upgrade openai
+      - run: uv run --no-sync python -c "import openai; print(openai.__version__)"
+      - run: uv run --no-sync pytest -q
