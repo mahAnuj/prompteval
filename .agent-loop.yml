@@ -22,6 +22,11 @@ cadence:
 max_turns: 60
 agents: [prioritiser, architect, backend-engineer, docs-writer, qa]
 allowed_authors: ["anuj-loop-builder[bot]"]   # the loop judges and merges only its own PRs
+branch_prs:                       # the loop opens the PR for a branch our own workflow pushes
+  - prefix: prices/               # refresh-prices.yml, weekly
+    paths:                        # a branch that changes any other file gets no PR
+      - src/prompteval/cost/catalog.json
+      - src/prompteval/cost/pricing.yaml
 budget:
   weekly_share: 0.10
   pause_above_account_use: 0.85
