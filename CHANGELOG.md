@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — unreleased
+## 0.4.0 — December 2026
 
 - New default models, because OpenAI shuts the old ones down on 14 January
   2027: `gpt-6-luna` instead of `gpt-4o-mini` for runs and the judge, and
@@ -14,6 +14,10 @@
   - The new models take `temperature` and `top_p` only with
     `reasoning_effort="none"`, which prompteval sends for its own calls. An
     eval that sets them without it now gets a clear error before any call.
+  - They refuse `max_tokens`. Use `max_completion_tokens`; an eval that sends
+    the old name gets that message before any call (#44).
+  - These defaults follow OpenAI's documentation and pass the tests, but
+    haven't been tried in a live call to OpenAI.
 - Prices refreshed on 26 December 2026: 5,196 models (#38). OpenAI's and
   Anthropic's current models match those providers' own pages.
 - Every built-in price shows its source and the day it was last found there
