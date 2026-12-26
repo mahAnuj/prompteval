@@ -60,8 +60,9 @@ commands: `init`, `bootstrap`, `criteria`, `dataset`, `demo`, `models`, `run`, `
   dates only what matched, or exits 1 and writes nothing.
   **`cost/catalog.py` + `cost/catalog.json`** — ~5,200 models from LiteLLM's
   price list (MIT) and OpenRouter, matched to the provider by `base_url`.
-  `.github/workflows/refresh-prices.yml` refreshes the bundled snapshot weekly
-  and opens a PR; by hand: `prompteval models update`, then copy
+  `.github/workflows/refresh-prices.yml` refreshes the bundled snapshot weekly,
+  checks it and pushes a `prices/<date>` branch, which the loop opens as a PR
+  (Actions may not open PRs in this repo); by hand: `prompteval models update`, then copy
   `~/.cache/prompteval/catalog.json` over `src/prompteval/cost/catalog.json`
   and run `scripts/check_prices.py --write`
   (tests never fetch). Lookup order:

@@ -729,8 +729,8 @@ def _iter_stock_scorers() -> list[tuple[str, str]]:
     "param_specs",
     multiple=True,
     help=(
-        "Request setting sent with every call, repeatable: --param temperature=0 "
-        "--param max_tokens=300. Values are read as JSON when they parse, else as text."
+        "Request setting sent with every call, repeatable: --param reasoning_effort=low "
+        "--param max_completion_tokens=300. Values are read as JSON when they parse, else as text."
     ),
 )
 @click.option(
