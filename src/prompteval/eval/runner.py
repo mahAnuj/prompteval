@@ -216,7 +216,7 @@ class Eval:
     # "GROQ_API_KEY". None = OPENAI_API_KEY (the openai client's default).
     api_key_env: str | None = None
     # Extra request settings sent with every call (#10), e.g.
-    # {"temperature": 0, "max_tokens": 300, "response_format": {"type": "json_object"}}.
+    # {"reasoning_effort": "low", "max_completion_tokens": 300}.
     params: dict[str, Any] = field(default_factory=dict)
     # Optional user-message template (#10), e.g. "Ticket from {customer}: {input}".
     # With it, the prompt file is the system message (its own {placeholders}

@@ -89,6 +89,11 @@ def test_a_temperature_openai_would_refuse_stops_the_run_before_any_call(tmp_pat
 def test_settings_are_left_alone_for_other_models_and_endpoints(tmp_path: Path) -> None:
     assert rejected_settings("gpt-4o", {"temperature": 0}) is None
     assert rejected_settings(DEFAULT_MODEL, {"max_completion_tokens": 9}) is None
+    # The older name of the same limit is refused, whatever the reasoning effort.
+    for effort in ({}, {"reasoning_effort": "none"}):
+        problem = rejected_settings(DEFAULT_MODEL, {"max_tokens": 9, **effort})
+        assert problem is not None and "max_completion_tokens" in problem
+    assert rejected_settings("gpt-4o", {"max_tokens": 9}) is None
     # Another endpoint may serve a model of the same name with other rules.
     eval_def, prompt = _eval(tmp_path, base_url="http://localhost:11434/v1")
     result = run_eval(

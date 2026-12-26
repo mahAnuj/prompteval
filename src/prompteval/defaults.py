@@ -13,7 +13,8 @@ the same day:
 
 Both are reasoning models. They think before answering unless told not to
 (`reasoning_effort`, default "medium"), and they accept `temperature` and
-`top_p` only with `reasoning_effort="none"`.
+`top_p` only with `reasoning_effort="none"`. They take the reply limit as
+`max_completion_tokens`, and refuse the older `max_tokens`.
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ from typing import Any
 DEFAULT_MODEL = "gpt-6-luna"
 DEFAULT_STRONG_MODEL = "gpt-6.1-terra"
 
-#: OpenAI models that take `temperature` / `top_p` only with reasoning off.
+#: OpenAI models that take `temperature` / `top_p` only with reasoning off, and
+#: no `max_tokens` at all.
 SAMPLING_NEEDS_NO_REASONING = frozenset({DEFAULT_MODEL, DEFAULT_STRONG_MODEL})
 _SAMPLING = ("temperature", "top_p")
 
@@ -49,7 +51,11 @@ def rejected_settings(model: str, params: Mapping[str, Any]) -> str | None:
     app sends. This only turns one failed call per example into one clear message
     before the first call.
     """
-    if model not in SAMPLING_NEEDS_NO_REASONING or params.get("reasoning_effort") == "none":
+    if model not in SAMPLING_NEEDS_NO_REASONING:
+        return None
+    if params.get("max_tokens") is not None:
+        return f"{model} does not accept max_tokens. Name it max_completion_tokens instead."
+    if params.get("reasoning_effort") == "none":
         return None
     used = [name for name in _SAMPLING if params.get(name) is not None]
     if not used:
