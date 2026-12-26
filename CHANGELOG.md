@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0 — December 2026
+
+- New default models, because OpenAI shuts the old ones down on 14 January
+  2027: `gpt-6-luna` instead of `gpt-4o-mini` for runs and the judge, and
+  `gpt-6.1-terra` instead of `gpt-4.1-mini` for `bootstrap` and the pairwise
+  judge (#39). What this means for you:
+  - An eval that names a retired model (`gpt-4o`, `gpt-4o-mini`, `gpt-4.1`,
+    `gpt-4.1-mini`) keeps it, and its calls will fail after that date. Change
+    the name in your `eval.py`.
+  - A judge's scores depend on the judge. Don't compare scores from the new
+    default judge with ones saved before; rerun both prompts.
+  - The new models take `temperature` and `top_p` only with
+    `reasoning_effort="none"`, which prompteval sends for its own calls. An
+    eval that sets them without it now gets a clear error before any call.
+  - They refuse `max_tokens`. Use `max_completion_tokens`; an eval that sends
+    the old name gets that message before any call (#44).
+  - These defaults follow OpenAI's documentation and pass the tests, but
+    haven't been tried in a live call to OpenAI.
+- Prices refreshed on 26 December 2026: 5,196 models (#38). OpenAI's and
+  Anthropic's current models match those providers' own pages.
+- Every built-in price shows its source and the day it was last found there
+  (#40). `models list` and `models price` print both, or say that a price
+  wasn't compared with the provider's page. `compare` prints a line when a run
+  used a built-in price nobody has checked for 90 days.
+- The weekly price update compares the main models with OpenAI's and
+  Anthropic's own pricing pages before anything is published (#41).
+- `openai` 1.58 or newer is required, for `reasoning_effort`.
+
 ## 0.3.0 — 2026-11-12
 
 - `prompteval ui`: a local page (127.0.0.1 only, no account, never calls a
