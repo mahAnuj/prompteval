@@ -20,7 +20,7 @@ from prompteval.compare.pairwise import (
     pairwise_notes,
     with_pairwise,
 )
-from prompteval.cost import Usage, compute_cost
+from prompteval.cost import Usage, compute_cost, resolve_pricing
 from prompteval.eval import save_run
 from prompteval.eval.runner import ExampleResult, RunResult
 
@@ -116,9 +116,15 @@ def test_unreadable_replies_count_as_ties() -> None:
 def test_judge_cost_and_notes() -> None:
     a, b = _run("v1", ["bad"] * 4), _run("v2", ["GOOD"] * 4)
     result = judge_pairwise(a, b, client=_judge("quality"), model="gpt-4.1-mini")
-    # 8 calls x 1M input tokens at gpt-4.1-mini's input price.
+    # 8 calls x 1M input tokens at gpt-4.1-mini's effective input price.
+    # Price through resolve_pricing, the same path judge_pairwise uses: the
+    # bundled catalog can price a model ahead of (or behind) the hand-kept
+    # table, and compute_cost alone would read the table while the judge reads
+    # the catalog, so the two sides would disagree without a real bug.
     per_m = compute_cost(
-        "gpt-4.1-mini", Usage(prompt_tokens=1_000_000, completion_tokens=0)
+        "gpt-4.1-mini",
+        Usage(prompt_tokens=1_000_000, completion_tokens=0),
+        resolve_pricing("gpt-4.1-mini"),
     ).total_cost
     assert result.cost == pytest.approx(8 * per_m)
     note = " ".join(pairwise_notes(result, a, b))

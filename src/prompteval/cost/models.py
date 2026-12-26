@@ -76,6 +76,8 @@ class ModelPricing:
     cached_input_per_1m: float
     output_per_1m: float
     pricing_updated_at: str  # ISO date string; kept as text so YAML round-trips cleanly.
+    source_url: str = ""  # provider page the rates were read from; required by pricing.yaml.
+    pricing_checked_at: str = ""  # ISO date this entry was checked against source_url.
     notes: str | None = None
 
 
@@ -118,6 +120,8 @@ def _load_pricing() -> dict[str, ModelPricing]:
                 cached_input_per_1m=float(entry["cached_input_per_1m"]),
                 output_per_1m=float(entry["output_per_1m"]),
                 pricing_updated_at=str(entry["pricing_updated_at"]),
+                source_url=str(entry["source_url"]),
+                pricing_checked_at=str(entry["pricing_checked_at"]),
                 notes=str(entry["notes"]) if entry.get("notes") is not None else None,
             )
         except KeyError as missing:
