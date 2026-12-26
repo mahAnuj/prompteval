@@ -2,12 +2,13 @@
 #
 # All rates are USD per 1 million tokens.
 #
-# Snapshot date: 2026-06-26. Verify against
-# https://platform.openai.com/docs/pricing before quoting externally.
+# Checked 2026-12-26 against https://developers.openai.com/api/docs/pricing
+# (the redirect target of https://platform.openai.com/docs/pricing).
 #
 # To add a model:
-#   1. Append a new entry under `models` with the same six fields.
-#   2. Set `pricing_updated_at` to today's date (ISO 8601).
+#   1. Append a new entry under `models` with the same field set.
+#   2. Set `pricing_updated_at` and `pricing_checked_at` to today (ISO 8601) and
+#      `source_url` to the provider page you read.
 #   3. Run `uv run pytest tests/test_cost_models.py` to validate the shape.
 #
 # Schema reminder:
@@ -20,6 +21,9 @@
 #   output_per_1m       — output price (float). For reasoning models, includes
 #                         reasoning tokens (they're billed at output rate).
 #   pricing_updated_at  — ISO date string for "last verified."
+#   source_url          — provider page the rates were read from (https).
+#   pricing_checked_at  — ISO date this entry was checked against source_url.
+#                         Added in v0.1.1; the new test fails without it.
 #   notes               — optional one-line caveat (string or omit).
 #
 # v0.2 will need to extend this schema for Anthropic (cache write 5m / 1h /
@@ -33,37 +37,47 @@ models:
     input_per_1m: 2.50
     cached_input_per_1m: 1.25
     output_per_1m: 10.00
-    pricing_updated_at: "2026-06-26"
-    notes: Flagship multimodal. 50% cached-input discount.
+    pricing_updated_at: "2026-12-26"
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    pricing_checked_at: "2026-12-26"
+    notes: "Flagship multimodal. 50% cached-input discount. unverified: no gpt-4o row on the source page at check time, so the 2026-06-26 values are carried, not re-confirmed."
 
   - name: gpt-4o-mini
     provider: openai
     input_per_1m: 0.15
     cached_input_per_1m: 0.075
     output_per_1m: 0.60
-    pricing_updated_at: "2026-06-26"
-    notes: prompteval v0.1 default. 50% cached-input discount. ~$0.005 per full demo run.
+    pricing_updated_at: "2026-12-26"
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    pricing_checked_at: "2026-12-26"
+    notes: "prompteval v0.1 default. 50% cached-input discount. ~$0.005 per full demo run. unverified: no gpt-4o-mini row on the source page at check time, values carried from 2026-06-26."
 
   - name: gpt-4.1
     provider: openai
-    input_per_1m: 2.00
-    cached_input_per_1m: 0.50
-    output_per_1m: 8.00
-    pricing_updated_at: "2026-06-26"
-    notes: 75% cached-input discount — more aggressive than gpt-4o.
+    input_per_1m: 3.00
+    cached_input_per_1m: 0.75
+    output_per_1m: 12.00
+    pricing_updated_at: "2026-12-26"
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    pricing_checked_at: "2026-12-26"
+    notes: "75% cached-input discount — more aggressive than gpt-4o. Raised from 2.00 / 0.50 / 8.00: the source page reads 3.00 input, 12.00 output, 0.75 cached input."
 
   - name: gpt-4.1-mini
     provider: openai
-    input_per_1m: 0.40
-    cached_input_per_1m: 0.10
-    output_per_1m: 1.60
-    pricing_updated_at: "2026-06-26"
-    notes: 75% cached-input discount.
+    input_per_1m: 0.80
+    cached_input_per_1m: 0.20
+    output_per_1m: 3.20
+    pricing_updated_at: "2026-12-26"
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    pricing_checked_at: "2026-12-26"
+    notes: "75% cached-input discount. Raised from 0.40 / 0.10 / 1.60 to the source page's 0.80 / 3.20 / 0.20."
 
   - name: gpt-4.1-nano
     provider: openai
     input_per_1m: 0.10
     cached_input_per_1m: 0.025
     output_per_1m: 0.40
-    pricing_updated_at: "2026-06-26"
-    notes: Cheapest in the OpenAI catalog. 75% cached-input discount.
+    pricing_updated_at: "2026-12-26"
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    pricing_checked_at: "2026-12-26"
+    notes: "Cheapest in the OpenAI catalog. 75% cached-input discount. unverified: absent from the source page at check time, price kept as-is per the issue."

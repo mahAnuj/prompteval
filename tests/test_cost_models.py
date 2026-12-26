@@ -54,6 +54,25 @@ def test_each_pricing_entry_is_well_formed() -> None:
         date.fromisoformat(m.pricing_updated_at)
 
 
+def test_each_pricing_entry_cites_a_source_and_check_date() -> None:
+    """A price with no provider URL and no check date cannot be re-verified.
+
+    The cost side of a verdict is only as good as knowing how old its number
+    is, so an entry that cannot say where it came from fails here rather than
+    lingering as unexplainable data.
+    """
+    iso_date = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+    for m in PRICING.values():
+        assert m.source_url.startswith("https://"), (
+            f"{m.name}: source_url must be an https URL, got {m.source_url!r}"
+        )
+        assert iso_date.match(m.pricing_checked_at), (
+            f"{m.name}: pricing_checked_at must be an ISO date, got {m.pricing_checked_at!r}"
+        )
+        date.fromisoformat(m.pricing_checked_at)
+
+
 def test_pricing_values_match_known_snapshot() -> None:
     """Anchor specific numbers we've verified, so a fat-fingered YAML edit fails loud."""
     # gpt-4o is the most-quoted model; lock it tightly.
