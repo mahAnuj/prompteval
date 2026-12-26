@@ -170,11 +170,15 @@ instead, set `Eval(..., user_template="Customer {customer} asks: {input}")`.
 {"id": "t-1", "input": "Item arrived broken", "vars": {"customer": "Asha"}, "expected": {"must_mention": ["refund"]}}
 ```
 
-**Request settings** such as `temperature`, `max_tokens` or JSON mode go on the
-eval, `Eval(..., params={"temperature": 0, "max_tokens": 300})`, or on a run,
-`--param max_tokens=300`. They are saved with the run, and `compare` warns when
-two runs used different settings, because `max_tokens` is one of the most
-effective cost levers there is and is worth evaluating on its own.
+**Request settings** such as `reasoning_effort`, `max_completion_tokens` or JSON
+mode go on the eval, `Eval(..., params={"max_completion_tokens": 300})`, or on a
+run, `--param max_completion_tokens=300`. They are saved with the run, and
+`compare` warns when two runs used different settings, because an output limit is
+one of the most effective cost levers there is and is worth evaluating on its own.
+(OpenAI deprecated `max_tokens`; some other providers still expect that name.)
+
+The default model, `gpt-6-luna`, reasons before it answers and takes `temperature`
+only with reasoning off: `--param reasoning_effort=none --param temperature=0`.
 
 ### 4. Define what "good" means for your use case (scorers)
 
@@ -433,13 +437,13 @@ prices; on a subscription, usage against your plan). Worth knowing:
 ### Which model is cheapest for this prompt?
 
 ```bash
-prompteval sweep --prompt prompts/v1.txt --models gpt-4o,gpt-4o-mini,gpt-4.1-nano --markdown sweep.md
+prompteval sweep --prompt prompts/v1.txt --models gpt-6.2-sol,gpt-6.1-terra,gpt-6-luna --markdown sweep.md
 ```
 
 Runs the prompt on every model, compares each to the first (or `--baseline`)
 with the same rules as `compare`, corrected for the number of models, and
 prints one table ending in a one-line answer such as *"Cheapest model that
-holds quality: gpt-4o-mini (−94% cost vs gpt-4o)"*. When nothing is proven,
+holds quality: gpt-6-luna (−95% cost vs gpt-6.2-sol)"*. When nothing is proven,
 it says so rather than guessing.
 
 - Mix providers: give a model a `base_url` and `api_key_env` in `prices.yaml`.
@@ -490,7 +494,7 @@ bump it when you want a newer version.
 It runs the PR base's version of the prompt and the head version on the same
 eval, posts **one** comment that it updates on every push, and writes the same
 report to the job summary. An unchanged prompt costs nothing: no runs are made.
-Set `models: gpt-4o,gpt-4o-mini` instead to post a model sweep. Other inputs:
+Set `models: gpt-6.2-sol,gpt-6-luna` instead to post a model sweep. Other inputs:
 `eval-file`, `margin`, `baseline-ref`, `comment: false`. Pull requests from
 forks get no secrets, so the runs fail there by design.
 

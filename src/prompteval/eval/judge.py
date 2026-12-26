@@ -28,6 +28,8 @@ from typing import Any
 
 from openai import OpenAI
 
+from prompteval.defaults import DEFAULT_MODEL, sampling_settings
+
 # Single shared client to avoid reopening connections for every judge call.
 # Lazy — only constructed when first needed so importing prompteval doesn't
 # require OPENAI_API_KEY in the environment.
@@ -81,7 +83,7 @@ def llm_judge(
     rubric: str,
     text: str,
     *,
-    model: str = "gpt-4o-mini",
+    model: str = DEFAULT_MODEL,
     client: Any = None,
     temperature: float | None = 0.0,
     input: str | None = None,
@@ -102,8 +104,9 @@ def llm_judge(
     alone and cannot tell an invented fact from a given one. In a scorer, take
     both as parameters: `def judged(output, input, prompt): ...`.
 
-    `model` defaults to gpt-4o-mini — cheap enough that judge overhead stays
-    negligible (~$0.0001 per typical judge call). Override if you want a
+    `model` defaults to gpt-6-luna with reasoning off: cheap enough that judge
+    overhead stays negligible (~$0.0001 per typical judge call), and still
+    steady at temperature 0. Override if you want a
     stronger judge for high-stakes rubrics.
     """
     if client is None:
@@ -112,7 +115,7 @@ def llm_judge(
     # Temperature 0 by default (#14): a judge that samples adds its own noise
     # to every score. Pass temperature=None for the provider's default (some
     # reasoning models accept no other value).
-    extra = {} if temperature is None else {"temperature": temperature}
+    extra = sampling_settings(model, temperature)
     response = client.chat.completions.create(
         model=model,
         messages=[

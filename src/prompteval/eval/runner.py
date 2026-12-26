@@ -49,6 +49,7 @@ from prompteval.cost import (
     compute_cost,
     resolve_pricing,
 )
+from prompteval.defaults import DEFAULT_MODEL, rejected_settings
 from prompteval.eval.judge import JUDGE_CALLS, JudgeCall
 from prompteval.eval.scorer import ScorerResult, is_scorer, scorer_params
 from prompteval.providers.claude_code import CLAUDE_CODE, ClaudeCodeClient
@@ -206,7 +207,7 @@ class Eval:
     name: str
     dataset: str | Path
     scorers: list[Callable[..., float | ScorerResult]]
-    model: str = "gpt-4o-mini"
+    model: str = DEFAULT_MODEL
     runner: Runner | None = None
     # Any OpenAI-compatible endpoint (#8): Groq, Together, OpenRouter, Fireworks,
     # a local Ollama or vLLM. None = OpenAI.
@@ -417,6 +418,10 @@ def run_eval(
         pricing = REPORTED(effective_model)
     examples = _load_dataset(Path(eval_def.dataset))
     effective_params = {**eval_def.params, **(params or {})}
+    if effective_base_url is None and eval_def.runner is None:
+        problem = rejected_settings(effective_model, effective_params)
+        if problem:
+            raise ValueError(problem)
     runner: Runner = eval_def.runner or functools.partial(
         default_runner, params=effective_params, user_template=eval_def.user_template
     )

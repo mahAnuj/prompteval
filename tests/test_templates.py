@@ -86,15 +86,15 @@ def test_params_are_sent_and_recorded(tmp_path: Path) -> None:
     prompt.write_text("sys")
     client = _mock_openai_client()
     result = run_eval(
-        Eval(name="e", dataset=ds, scorers=[ok], params={"temperature": 0, "max_tokens": 50}),
+        Eval(name="e", dataset=ds, scorers=[ok], params={"seed": 7, "max_completion_tokens": 50}),
         prompt,
         "t",
         client=client,
-        params={"max_tokens": 20},  # run-level value wins
+        params={"max_completion_tokens": 20},  # run-level value wins
     )
     kwargs = client.chat.completions.create.call_args.kwargs
-    assert kwargs["temperature"] == 0 and kwargs["max_tokens"] == 20
-    assert result.params == {"temperature": 0, "max_tokens": 20}
+    assert kwargs["seed"] == 7 and kwargs["max_completion_tokens"] == 20
+    assert result.params == {"seed": 7, "max_completion_tokens": 20}
 
 
 def test_cli_param_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

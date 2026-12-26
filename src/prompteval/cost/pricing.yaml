@@ -28,6 +28,22 @@
 # per provider — see cost/models.py module docstring for the polymorphic design.
 
 models:
+  - name: gpt-6-luna
+    provider: openai
+    input_per_1m: 0.10
+    cached_input_per_1m: 0.01
+    output_per_1m: 0.50
+    pricing_updated_at: "2026-12-26"
+    notes: prompteval's default model. Standard rate, prompts up to 272K tokens.
+
+  - name: gpt-6.1-terra
+    provider: openai
+    input_per_1m: 1.00
+    cached_input_per_1m: 0.05
+    output_per_1m: 5.00
+    pricing_updated_at: "2026-12-26"
+    notes: Default for bootstrap and the pairwise judge. Standard rate, prompts up to 272K tokens.
+
   - name: gpt-4o
     provider: openai
     input_per_1m: 2.50

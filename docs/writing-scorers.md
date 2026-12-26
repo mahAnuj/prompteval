@@ -81,8 +81,9 @@ Things to know about judges:
   outside `[0, 1]` is an error. That catches a rubric that drifted to a 1-10
   scale.
 - **They sample at temperature 0 by default**, so the judge adds as little
-  noise as it can. Pass `temperature=None` for models that accept no other
-  value.
+  noise as it can. The default judge, `gpt-6-luna`, runs with reasoning off,
+  which is what lets it take a temperature. Pass `temperature=None` for models
+  that accept no other value.
 - **They cost money, and the cost is reported.** `run` prints a "judge cost"
   line, and `compare` shows each run's judge cost below the table. It is kept
   out of the cost verdict, which compares only the prompt under test.
@@ -114,7 +115,8 @@ runs the same prompt twice and prints, per scorer, the size of change that is
 indistinguishable from noise on your dataset. When `compare` is inconclusive,
 it also estimates how many examples would settle it. If answers vary a lot,
 `--repeats 3` averages several answers per example, and `--param
-temperature=0` makes the prompt's own answers steadier.
+temperature=0` makes the prompt's own answers steadier (the default model,
+`gpt-6-luna`, also needs `--param reasoning_effort=none` for that).
 
 ## Three worked examples
 
@@ -140,7 +142,7 @@ eval = Eval(
     name="extract",
     dataset="dataset.jsonl",
     scorers=[json_schema_valid],
-    params={"temperature": 0, "response_format": {"type": "json_object"}},
+    params={"reasoning_effort": "none", "response_format": {"type": "json_object"}},
 )
 ```
 

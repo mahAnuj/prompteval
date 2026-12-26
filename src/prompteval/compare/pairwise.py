@@ -28,10 +28,11 @@ from pathlib import Path
 from typing import Any
 
 from prompteval.cost import ModelPricing, UnknownModelError, Usage, compute_cost, resolve_pricing
+from prompteval.defaults import DEFAULT_MODEL, DEFAULT_STRONG_MODEL, sampling_settings
 from prompteval.eval.runner import ExampleResult, RunResult, ScoreOutcome
 
 PAIRWISE_SCORER = "pairwise_preference"
-DEFAULT_JUDGES = ("gpt-4.1-mini", "gpt-4o-mini")
+DEFAULT_JUDGES = (DEFAULT_STRONG_MODEL, DEFAULT_MODEL)
 
 #: The checklist every pairwise judgement uses, in priority order (#23).
 JUDGE_CRITERIA = (
@@ -157,7 +158,7 @@ def _ask(
             {"role": "system", "content": system},
             {"role": "user", "content": _user_message(example, first, second, context)},
         ],
-        temperature=0,
+        **sampling_settings(model, 0),
     )
     usage_obj = getattr(response, "usage", None)
     usage = Usage(

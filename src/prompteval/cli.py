@@ -71,6 +71,7 @@ from prompteval.dataset_import import (
     read_rows,
     write_dataset,
 )
+from prompteval.defaults import DEFAULT_MODEL
 from prompteval.dotenv import load_env_files
 from prompteval.eval import Eval, load_run, run_eval, save_run
 from prompteval.eval import stock as stock_scorers
@@ -901,7 +902,7 @@ def _user_prices(
 @click.option(
     "--models",
     required=True,
-    help="Comma-separated models, e.g. gpt-4o,gpt-4o-mini,llama-3.3-70b-versatile.",
+    help="Comma-separated models, e.g. gpt-6.2-sol,gpt-6-luna,llama-3.3-70b-versatile.",
 )
 @click.option(
     "--baseline",
@@ -1215,7 +1216,7 @@ def render_noise(report: ComparisonReport, repeats: int) -> str:
         lines.append(
             f"Warning: {', '.join(noisy)} scored differently on an unchanged prompt. The answers "
             f"or the judge vary a lot; try --repeats {max(3, repeats + 2)} or temperature 0 "
-            f"(--param temperature=0)."
+            f"(--param temperature=0; {DEFAULT_MODEL} also needs --param reasoning_effort=none)."
         )
     else:
         lines.append(

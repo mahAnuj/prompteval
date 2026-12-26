@@ -17,6 +17,7 @@ import pytest
 
 from prompteval.cost import PRICING, UnknownModelError, get_pricing, list_models
 from prompteval.cost.models import ModelPricing
+from prompteval.defaults import DEFAULT_MODEL, DEFAULT_STRONG_MODEL
 
 
 def test_pricing_yaml_loads_at_import() -> None:
@@ -24,9 +25,10 @@ def test_pricing_yaml_loads_at_import() -> None:
     assert len(PRICING) >= 5, "v0.1 ships at least 5 models"
 
 
-def test_v01_default_model_present() -> None:
-    """gpt-4o-mini is the v0.1 default — losing it would break templates."""
-    assert "gpt-4o-mini" in PRICING
+def test_default_models_are_in_the_table() -> None:
+    """`compute_cost(model, usage)` reads this table alone, so it must know our defaults."""
+    assert {DEFAULT_MODEL, DEFAULT_STRONG_MODEL} <= set(PRICING)
+    assert "gpt-4o-mini" in PRICING  # runs saved with the old default still price
 
 
 def test_each_pricing_entry_is_well_formed() -> None:
@@ -62,7 +64,7 @@ def test_pricing_values_match_known_snapshot() -> None:
     assert p.cached_input_per_1m == 1.25
     assert p.output_per_1m == 10.00
 
-    # gpt-4o-mini drives the v0.1 default — lock it too.
+    # gpt-4o-mini was the default until 0.3.0 — lock it too.
     p = PRICING["gpt-4o-mini"]
     assert p.input_per_1m == 0.15
     assert p.cached_input_per_1m == 0.075
