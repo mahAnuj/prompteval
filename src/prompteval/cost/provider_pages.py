@@ -28,6 +28,7 @@ Price = tuple[float, float | None, float]
 #: A page that yields fewer models than this has changed shape: fail, don't guess.
 MIN_MODELS = 10
 
+_MODEL_NAME = re.compile(r"[a-z0-9][a-z0-9.\-]*")
 _MONEY = re.compile(r"\$\s*([0-9]+(?:\.[0-9]+)?)")
 
 
@@ -104,7 +105,7 @@ def _collect(
     for row in rows:
         titles = next((c for c in columns if c[0] in row and c[2] in row), None)
         model = name(row.get("Model", ""))
-        if titles is None or not model or model in prices:
+        if titles is None or model in prices or not _MODEL_NAME.fullmatch(model):
             continue
         inp, cached, out = (_money(row.get(t)) for t in titles)
         if inp is not None and out is not None:
