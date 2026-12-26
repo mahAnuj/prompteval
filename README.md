@@ -353,7 +353,7 @@ instead. Its only write is saving a criteria file, inside `criteria/`.
 
 ### Any model, any OpenAI-compatible provider
 
-**Prices come from a catalog of ~3,900 models**, merged from two maintained
+**Prices come from a catalog of ~5,200 models**, merged from two maintained
 public sources: [LiteLLM's model price list](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json)
 (MIT) and [OpenRouter's model list](https://openrouter.ai/api/v1/models). It
 covers OpenAI, Anthropic, Gemini, Mistral, DeepSeek, xAI, Together, Fireworks,
@@ -373,8 +373,11 @@ old.
 The price follows the endpoint: the same open model costs different amounts on
 Groq, Together and OpenRouter, so `--base-url` decides which provider's entry
 applies. Every run records the catalog entry and the date its price was
-fetched. Prices are what those sources publish; check the provider's own page
-before quoting a number.
+fetched. In the catalog that ships with a release, OpenAI's and Anthropic's
+models are also compared with those providers' own pricing pages: `prompteval
+models price MODEL` shows the page and the day the price was found there, or
+says it wasn't checked. `compare` tells you when a run used a built-in price
+nobody has checked for 90 days.
 
 Anything that speaks the OpenAI API (Groq, Together, OpenRouter, Fireworks, a
 local Ollama or vLLM) runs. If a model isn't in the catalog, give its price:
@@ -524,7 +527,7 @@ That file is updated the same commit any code ships; this README only summarises
 `sweep`, `noise`, `criteria`, `dataset`, `ui`, `models` and `scorer` CLIs; a local
 UI; AI-drafted
 evals; side-by-side judging against your own criteria; Claude Code as a
-no-key provider; a price catalog of ~3,900 models; any
+no-key provider; a price catalog of ~5,200 models; any
 OpenAI-compatible provider; paired deltas with bootstrap CIs; verdicts decided
 by non-inferiority against a margin; CI gates on the worst plausible case; the
 error rate as a quality metric; judge cost reported on its own line; HTML and

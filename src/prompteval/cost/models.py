@@ -77,6 +77,10 @@ class ModelPricing:
     output_per_1m: float
     pricing_updated_at: str  # ISO date string; kept as text so YAML round-trips cleanly.
     notes: str | None = None
+    # Where the provider itself publishes this price, and the day we last found
+    # the same numbers there. None = not checked against the provider's page.
+    source_url: str | None = None
+    pricing_checked_at: str | None = None
 
 
 class UnknownModelError(KeyError):
@@ -119,6 +123,8 @@ def _load_pricing() -> dict[str, ModelPricing]:
                 output_per_1m=float(entry["output_per_1m"]),
                 pricing_updated_at=str(entry["pricing_updated_at"]),
                 notes=str(entry["notes"]) if entry.get("notes") is not None else None,
+                source_url=str(entry["source_url"]),
+                pricing_checked_at=str(entry["pricing_checked_at"]),
             )
         except KeyError as missing:
             raise RuntimeError(

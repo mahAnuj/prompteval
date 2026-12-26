@@ -10,6 +10,7 @@ import hashlib
 import importlib.util
 import inspect
 import json
+import re
 import sys
 from dataclasses import asdict, replace
 from datetime import UTC, date, datetime
@@ -540,8 +541,13 @@ def models_list(as_json: bool) -> None:
             f"  {m.name:<14} "
             f"input ${m.input_per_1m:>6.3f}/M  "
             f"cached ${m.cached_input_per_1m:>6.3f}/M  "
-            f"output ${m.output_per_1m:>6.3f}/M"
+            f"output ${m.output_per_1m:>6.3f}/M  "
+            f"checked {m.pricing_checked_at or 'never'}"
         )
+    sources = sorted({m.source_url for m in catalog if m.source_url})
+    click.echo("\nChecked against the provider's own page:")
+    for url in sources:
+        click.echo(f"  {url}")
     cat = load_catalog()
     click.echo(
         f"\n...plus {len(cat.models)} models in the price catalog (LiteLLM + OpenRouter, "
@@ -614,6 +620,10 @@ def models_price(model: str, as_json: bool, base_url: str | None) -> None:
     )
     click.echo(f"Output:        ${pricing.output_per_1m:>7.3f} per 1M tokens")
     click.echo(f"Price as of:   {pricing.pricing_updated_at}")
+    if pricing.pricing_checked_at:
+        click.echo(f"Checked:       {pricing.pricing_checked_at} at {pricing.source_url}")
+    else:
+        click.echo("Checked:       not against the provider's own page")
     if pricing.notes:
         click.echo(f"Notes:         {pricing.notes}")
 
@@ -858,6 +868,12 @@ def run(
 
 #: Catalog prices older than this get a one-line reminder to refresh them.
 STALE_PRICE_DAYS = 30
+#: Built-in prices ship with the package, so they are allowed to be older.
+STALE_BUILT_IN_DAYS = 90
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
 
 
 def _stale_price_note(price_source: str | None) -> bool:
@@ -866,7 +882,7 @@ def _stale_price_note(price_source: str | None) -> bool:
         return False
     fetched = load_catalog().fetched_at
     try:
-        age = (datetime.now(UTC).date() - date.fromisoformat(fetched)).days
+        age = (_today() - date.fromisoformat(fetched)).days
     except ValueError:
         return False
     if age <= STALE_PRICE_DAYS:
@@ -876,6 +892,23 @@ def _stale_price_note(price_source: str | None) -> bool:
         "Run `prompteval models update` for current ones."
     )
     return True
+
+
+def _stale_built_in_note(runs: tuple[RunResult, ...]) -> None:
+    """One line when a run's cost rests on a built-in price nobody checked lately."""
+    old: dict[str, str] = {}
+    for run in runs:
+        found = re.fullmatch(
+            r"built-in \((?:checked )?(\d{4}-\d{2}-\d{2})\)", run.price_source or ""
+        )
+        if found and (_today() - date.fromisoformat(found[1])).days > STALE_BUILT_IN_DAYS:
+            old[run.model] = found[1]
+    if old:
+        listed = ", ".join(f"{model} ({checked})" for model, checked in old.items())
+        click.echo(
+            f"note: costs use built-in prices last checked over {STALE_BUILT_IN_DAYS} days ago: "
+            f"{listed}. Check the provider's page before relying on them."
+        )
 
 
 def _user_prices(
@@ -1458,6 +1491,7 @@ def compare(
         report = replace(report, notes=report.notes + notes)
 
     click.echo(render_text(report))
+    _stale_built_in_note((run_a, run_b))
 
     if html_path is not None:
         html_path.write_text(render_html(report), encoding="utf-8")

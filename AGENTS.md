@@ -8,7 +8,7 @@ The project uses [uv](https://docs.astral.sh/uv/). Every command runs through it
 
 ```bash
 uv sync --all-extras --dev   # install deps (creates .venv)
-uv run pytest                # 361 tests, no network or API key needed
+uv run pytest                # 391 tests, no network or API key needed
 uv run ruff check .          # lint
 uv run ruff format --check . # formatting gate (drop --check to fix)
 uv run mypy src tests        # strict mode, must stay clean
@@ -52,11 +52,18 @@ commands: `init`, `bootstrap`, `criteria`, `dataset`, `demo`, `models`, `run`, `
 - **`cost/pricing.yaml`** — per-model token prices (7 models: the two
   defaults, gpt-6-luna and gpt-6.1-terra, and five that OpenAI is retiring). **This is the file to edit
   when prices change or a model is added** — nothing else hardcodes pricing.
-  **`cost/catalog.py` + `cost/catalog.json`** — ~3,900 models from LiteLLM's
+  Each entry names the provider page it comes from (`source_url`) and the day
+  it was last seen there (`pricing_checked_at`); change neither without opening
+  that page, and take OpenAI's Standard rate, not the Fine-tuning one.
+  **`cost/provider_pages.py`** — reads OpenAI's and Anthropic's pricing pages;
+  `scripts/check_prices.py --write` compares both price files with them and
+  dates only what matched, or exits 1 and writes nothing.
+  **`cost/catalog.py` + `cost/catalog.json`** — ~5,200 models from LiteLLM's
   price list (MIT) and OpenRouter, matched to the provider by `base_url`.
   `.github/workflows/refresh-prices.yml` refreshes the bundled snapshot weekly
   and opens a PR; by hand: `prompteval models update`, then copy
   `~/.cache/prompteval/catalog.json` over `src/prompteval/cost/catalog.json`
+  and run `scripts/check_prices.py --write`
   (tests never fetch). Lookup order:
   user prices, catalog, then `pricing.yaml`.
   Users price any other model themselves (`--price`, or a `prices.yaml` next to

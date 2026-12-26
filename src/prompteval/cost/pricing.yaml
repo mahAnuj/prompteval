@@ -2,12 +2,14 @@
 #
 # All rates are USD per 1 million tokens.
 #
-# Snapshot date: 2026-06-26. Verify against
-# https://platform.openai.com/docs/pricing before quoting externally.
+# Every price names the provider page it comes from (`source_url`) and the day
+# it was last found there (`pricing_checked_at`). On OpenAI's page, press "All
+# models" to see the older ones, and read the Standard table: the rows under
+# "Fine-tuning" are the rates of fine-tuned models.
 #
 # To add a model:
-#   1. Append a new entry under `models` with the same six fields.
-#   2. Set `pricing_updated_at` to today's date (ISO 8601).
+#   1. Append a new entry under `models` with the same fields.
+#   2. Set both dates to the day you read the price on that page (ISO 8601).
 #   3. Run `uv run pytest tests/test_cost_models.py` to validate the shape.
 #
 # Schema reminder:
@@ -19,7 +21,11 @@
 #                         OpenAI: 50% off for gpt-4o family, 75% off for gpt-4.1 family.
 #   output_per_1m       — output price (float). For reasoning models, includes
 #                         reasoning tokens (they're billed at output rate).
-#   pricing_updated_at  — ISO date string for "last verified."
+#   pricing_updated_at  — ISO date these numbers were entered or last changed.
+#   source_url          — the provider's own page that shows this price.
+#   pricing_checked_at  — ISO date the same three numbers were last seen on
+#                         that page. `scripts/check_prices.py` updates it, and
+#                         only for a price it found there and that matched.
 #   notes               — optional one-line caveat (string or omit).
 #
 # v0.2 will need to extend this schema for Anthropic (cache write 5m / 1h /
@@ -34,6 +40,8 @@ models:
     cached_input_per_1m: 0.01
     output_per_1m: 0.50
     pricing_updated_at: "2026-12-26"
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
     notes: prompteval's default model. Standard rate, prompts up to 272K tokens.
 
   - name: gpt-6.1-terra
@@ -42,6 +50,8 @@ models:
     cached_input_per_1m: 0.05
     output_per_1m: 5.00
     pricing_updated_at: "2026-12-26"
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
     notes: Default for bootstrap and the pairwise judge. Standard rate, prompts up to 272K tokens.
 
   - name: gpt-4o
@@ -50,6 +60,8 @@ models:
     cached_input_per_1m: 1.25
     output_per_1m: 10.00
     pricing_updated_at: "2026-06-26"
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
     notes: Flagship multimodal. 50% cached-input discount.
 
   - name: gpt-4o-mini
@@ -58,7 +70,9 @@ models:
     cached_input_per_1m: 0.075
     output_per_1m: 0.60
     pricing_updated_at: "2026-06-26"
-    notes: prompteval v0.1 default. 50% cached-input discount. ~$0.005 per full demo run.
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
+    notes: The default until 0.3.0. OpenAI shuts it down on 2027-01-14. 50% cached-input discount.
 
   - name: gpt-4.1
     provider: openai
@@ -66,6 +80,8 @@ models:
     cached_input_per_1m: 0.50
     output_per_1m: 8.00
     pricing_updated_at: "2026-06-26"
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
     notes: 75% cached-input discount — more aggressive than gpt-4o.
 
   - name: gpt-4.1-mini
@@ -74,6 +90,8 @@ models:
     cached_input_per_1m: 0.10
     output_per_1m: 1.60
     pricing_updated_at: "2026-06-26"
+    source_url: https://developers.openai.com/api/docs/pricing
+    pricing_checked_at: "2026-12-26"
     notes: 75% cached-input discount.
 
   - name: gpt-4.1-nano
@@ -82,4 +100,6 @@ models:
     cached_input_per_1m: 0.025
     output_per_1m: 0.40
     pricing_updated_at: "2026-06-26"
-    notes: Cheapest in the OpenAI catalog. 75% cached-input discount.
+    source_url: https://developers.openai.com/api/docs/models/gpt-4.1-nano
+    pricing_checked_at: "2026-12-26"
+    notes: OpenAI shut this model down on 2026-10-23. 75% cached-input discount.
