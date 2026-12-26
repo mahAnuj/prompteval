@@ -54,6 +54,10 @@ def test_each_pricing_entry_is_well_formed() -> None:
         assert iso_date.match(m.pricing_updated_at), m.pricing_updated_at
         # date.fromisoformat() raises if the date is impossible (e.g. 2026-02-30).
         date.fromisoformat(m.pricing_updated_at)
+        # Every price says where it comes from and when it was last seen there.
+        assert (m.source_url or "").startswith("https://"), m
+        assert m.pricing_checked_at and iso_date.match(m.pricing_checked_at), m
+        assert date.fromisoformat(m.pricing_checked_at) >= date.fromisoformat(m.pricing_updated_at)
 
 
 def test_pricing_values_match_known_snapshot() -> None:

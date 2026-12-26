@@ -545,7 +545,7 @@ def run_eval(
             if prices and effective_model in prices
             else pricing.notes
             if (pricing.notes or "").startswith("catalog")
-            else f"built-in ({pricing.pricing_updated_at})"
+            else f"built-in (checked {pricing.pricing_checked_at})"
         ),
     )
 

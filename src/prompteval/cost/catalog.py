@@ -19,6 +19,11 @@ different amounts on Groq, Together and OpenRouter, so the `base_url` decides
 which provider's entry applies. Without a base URL (OpenAI) only an exact key
 matches. A price from the catalog is recorded on the run with its key, its
 source and the date it was fetched.
+
+The weekly refresh also compares OpenAI's and Anthropic's models with those
+providers' own pages (`provider_pages.py`) and records which prices it found
+there, and when, under `checked`. A catalog fetched with `models update` has no
+such record: nothing checked it.
 """
 
 from __future__ import annotations
@@ -26,7 +31,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from importlib.resources import files
 from pathlib import Path
@@ -66,6 +71,8 @@ class Catalog:
     fetched_at: str
     models: dict[str, tuple[float, float, float, str]]  # key → (input, cached, output, provider)
     origin: str  # "bundled" or the cache path
+    #: key → (the provider's page, the day this price was found there)
+    checked: dict[str, tuple[str, str]] = field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -151,7 +158,12 @@ def _parse(raw: dict[str, Any], origin: str) -> Catalog:
     models = {
         k: (float(v[0]), float(v[1]), float(v[2]), str(v[3])) for k, v in raw["models"].items()
     }
-    return Catalog(fetched_at=str(raw["fetched_at"]), models=models, origin=origin)
+    checked = {
+        str(key): (str(page["url"]), str(page["date"]))
+        for page in raw.get("checked", [])
+        for key in page["models"]
+    }
+    return Catalog(fetched_at=str(raw["fetched_at"]), models=models, origin=origin, checked=checked)
 
 
 _LOADED: Catalog | None = None
@@ -178,11 +190,22 @@ def load_catalog(refresh: bool = False) -> Catalog:
     return chosen
 
 
+def dump_catalog(raw: dict[str, Any]) -> str:
+    """The catalog as JSON with one model per line, so a price change is a readable diff."""
+
+    def compact(value: Any) -> str:
+        return json.dumps(value, separators=(",", ":"))
+
+    head = [f"{compact(k)}:{compact(v)}," for k, v in raw.items() if k != "models"]
+    models = ",\n".join(f"{compact(k)}:{compact(v)}" for k, v in raw["models"].items())
+    return "\n".join(["{", *head, '"models":{', models, "}}"]) + "\n"
+
+
 def save_catalog(raw: dict[str, Any], path: Path | None = None) -> Path:
     path = path or cache_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(raw, separators=(",", ":")))
+    tmp.write_text(dump_catalog(raw))
     tmp.replace(path)
     global _LOADED
     _LOADED = None
@@ -224,6 +247,7 @@ def catalog_pricing(model: str, base_url: str | None) -> ModelPricing | None:
     if key is None:
         return None
     inp, cached, out, provider = cat.models[key]
+    source_url, checked_at = cat.checked.get(key, (None, None))
     return ModelPricing(
         name=model,
         provider=provider,
@@ -232,6 +256,8 @@ def catalog_pricing(model: str, base_url: str | None) -> ModelPricing | None:
         output_per_1m=out,
         pricing_updated_at=cat.fetched_at,
         notes=f"catalog {key!r} (LiteLLM + OpenRouter, fetched {cat.fetched_at})",
+        source_url=source_url,
+        pricing_checked_at=checked_at,
     )
 
 
