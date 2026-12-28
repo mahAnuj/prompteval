@@ -41,7 +41,7 @@ models:
     output_per_1m: 0.50
     pricing_updated_at: "2026-12-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: prompteval's default model. Standard rate, prompts up to 272K tokens.
 
   - name: gpt-6.1-terra
@@ -51,7 +51,7 @@ models:
     output_per_1m: 5.00
     pricing_updated_at: "2026-12-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: Default for bootstrap and the pairwise judge. Standard rate, prompts up to 272K tokens.
 
   - name: gpt-4o
@@ -61,7 +61,7 @@ models:
     output_per_1m: 10.00
     pricing_updated_at: "2026-06-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: Flagship multimodal. 50% cached-input discount.
 
   - name: gpt-4o-mini
@@ -71,7 +71,7 @@ models:
     output_per_1m: 0.60
     pricing_updated_at: "2026-06-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: The default until 0.3.0. OpenAI shuts it down on 2027-01-14. 50% cached-input discount.
 
   - name: gpt-4.1
@@ -81,7 +81,7 @@ models:
     output_per_1m: 8.00
     pricing_updated_at: "2026-06-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: 75% cached-input discount — more aggressive than gpt-4o.
 
   - name: gpt-4.1-mini
@@ -91,7 +91,7 @@ models:
     output_per_1m: 1.60
     pricing_updated_at: "2026-06-26"
     source_url: https://developers.openai.com/api/docs/pricing
-    pricing_checked_at: "2026-12-26"
+    pricing_checked_at: "2026-12-28"
     notes: 75% cached-input discount.
 
   - name: gpt-4.1-nano
