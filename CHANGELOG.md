@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — December 2026
 
 - The first run after `prompteval init` works as printed. It stopped with
   "Dataset file not found: dataset.jsonl" from your project's folder, and with
