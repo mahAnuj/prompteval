@@ -523,7 +523,7 @@ Living source of truth lives in **[IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.m
 week-by-week status table, decisions log, explicit non-goals, and post-v1 roadmap.
 That file is updated the same commit any code ships; this README only summarises.
 
-**As of 26 Dec 2026 (v0.4.0).** `init`, `bootstrap`, `run`, `compare`,
+**As of 29 Dec 2026 (v0.4.1).** `init`, `bootstrap`, `run`, `compare`,
 `sweep`, `noise`, `criteria`, `dataset`, `ui`, `models` and `scorer` CLIs; a local
 UI; AI-drafted
 evals; side-by-side judging against your own criteria; Claude Code as a
@@ -532,7 +532,7 @@ OpenAI-compatible provider; paired deltas with bootstrap CIs; verdicts decided
 by non-inferiority against a margin; CI gates on the worst plausible case; the
 error rate as a quality metric; judge cost reported on its own line; HTML and
 Markdown reports; and a GitHub Action that comments on pull requests.
-**391/391 tests green.** What changed is in [CHANGELOG.md](CHANGELOG.md).
+**395/395 tests green.** What changed is in [CHANGELOG.md](CHANGELOG.md).
 
 Still alpha: treat the public API as movable until 1.0.
 
