@@ -126,6 +126,13 @@ def _judge_criteria(
     return {"criteria": text, "criteria_label": label}
 
 
+def _default_eval_file() -> str:
+    """evals/eval.py, or eval.py for someone who followed `init` into evals/."""
+    if not Path("evals/eval.py").exists() and Path("eval.py").exists():
+        return "eval.py"
+    return "evals/eval.py"
+
+
 @click.group(help="prompteval — LLM evals with first-class token-cost tracking.")
 @click.version_option(version=__version__, prog_name="prompteval")
 def main() -> None:
@@ -179,7 +186,7 @@ def init(directory: str, force: bool) -> None:
     click.echo("  $EDITOR dataset.jsonl         # add your own examples")
     click.echo("  cp .env.example .env && $EDITOR .env   # add your API key (read automatically)")
     click.echo("")
-    click.echo("Then (once v0.1 ships — see IMPLEMENTATION_PLAN.md):")
+    click.echo("Then:")
     click.echo("  prompteval run --prompt prompts/v1.txt --tag baseline")
     click.echo("  prompteval run --prompt prompts/v2.txt --tag short-prompt")
     click.echo("  prompteval compare baseline short-prompt")
@@ -682,8 +689,8 @@ def _iter_stock_scorers() -> list[tuple[str, str]]:
 @click.option(
     "--eval-file",
     "eval_file",
-    default="evals/eval.py",
-    show_default=True,
+    default=_default_eval_file,
+    show_default="evals/eval.py, or eval.py when you are inside that folder",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="Path to the Python file that defines the Eval instance.",
 )
@@ -945,8 +952,8 @@ def _user_prices(
 @click.option(
     "--eval-file",
     "eval_file",
-    default="evals/eval.py",
-    show_default=True,
+    default=_default_eval_file,
+    show_default="evals/eval.py, or eval.py when you are inside that folder",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
 )
 @click.option(
@@ -1185,8 +1192,8 @@ def demo(html_path: Path | None) -> None:
 @click.option(
     "--eval-file",
     "eval_file",
-    default="evals/eval.py",
-    show_default=True,
+    default=_default_eval_file,
+    show_default="evals/eval.py, or eval.py when you are inside that folder",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
 )
 @click.option("--model", "model_override", default=None, help="Override the Eval's model.")
@@ -1326,11 +1333,22 @@ def _discover_eval(eval_file: Path) -> Eval:
     for name in dir(module):
         obj = getattr(module, name)
         if isinstance(obj, Eval):
-            return obj
+            return replace(obj, dataset=_find_dataset(Path(obj.dataset), eval_file))
     raise click.ClickException(
         f"No Eval instance found in {eval_file}. "
         f"Add `eval = Eval(name=..., dataset=..., scorers=[...], model=...)` to the file."
     )
+
+
+def _find_dataset(dataset: Path, eval_file: Path) -> Path:
+    """Where the Eval's dataset is: relative to the current folder, or else next
+    to the eval file, which is where `prompteval init` puts it."""
+    beside = eval_file.parent / dataset
+    for candidate in (dataset, beside):
+        if candidate.exists():
+            return candidate
+    places = str(dataset) if beside == dataset else f"{dataset} or {beside}"
+    raise click.ClickException(f"Dataset file not found: {places} (set in {eval_file})")
 
 
 def _count_examples(dataset_path: Path) -> int:

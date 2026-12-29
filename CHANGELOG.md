@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- The first run after `prompteval init` works as printed. It stopped with
+  "Dataset file not found: dataset.jsonl" from your project's folder, and with
+  "evals/eval.py does not exist" from inside `evals/`. A dataset is now looked
+  for next to `eval.py` when it isn't in the current folder, and `run`, `sweep`
+  and `noise` find `eval.py` when you are inside `evals/`. Evals that already
+  work keep reading the same file.
+- A dataset that can't be found is a one-line error naming both places, not a
+  traceback.
+
 ## 0.4.0 — December 2026
 
 - New default models, because OpenAI shuts the old ones down on 14 January
