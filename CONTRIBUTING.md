@@ -64,6 +64,29 @@ needs a model, it belongs alongside the judge in `eval/judge.py` instead.
 - The package ships `py.typed`, so public signatures are a compatibility
   surface. Flag breaking changes in your pull request description.
 
+## Releasing
+
+**Merging a version bump to `main` publishes it to PyPI.** Nothing else asks.
+A PyPI version can't be replaced, so a pull request that changes the version is
+merged only after the maintainer has said yes to releasing that version. This
+holds for automation and AI assistants too: a general "merge your own pull
+requests" does not cover it.
+
+`.github/workflows/release.yml` runs on every push to `main` and publishes only
+when the version is newer than the one on PyPI. It then runs the checks above on
+both Pythons, builds, publishes with PyPI trusted publishing, and creates the tag
+and the GitHub release from the changelog. No token is stored in the repository.
+
+1. In one pull request: bump the version in `src/prompteval/version.py`,
+   `pyproject.toml` and `uv.lock`, and give it a `## <version>` section in
+   `CHANGELOG.md`.
+2. Get the maintainer's yes to that release.
+3. Merge.
+
+If a run fails before publishing, fix the cause and merge, or press
+**Actions → release → Run workflow**. Don't rename `release.yml` or the `pypi`
+environment: PyPI trusts those names.
+
 ## Reporting bugs
 
 Include the `prompteval` version (`uv run prompteval --version`), your Python
