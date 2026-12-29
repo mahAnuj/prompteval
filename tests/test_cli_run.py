@@ -198,3 +198,60 @@ def test_run_progress_shows_each_example(tmp_path: Path, monkeypatch: pytest.Mon
         assert result.output.count(counter) == 1
     for ex_id in ("ex-0", "ex-1", "ex-2"):
         assert result.output.count(f" {ex_id} ") == 1
+
+
+@pytest.mark.parametrize(
+    ("folder", "prompt"),
+    [(".", "evals/prompts/v1.txt"), ("evals", "prompts/v1.txt")],
+)
+def test_first_run_after_init_works_as_printed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, folder: str, prompt: str
+) -> None:
+    """The commands `init` and `demo` print, from the project folder and from evals/."""
+    monkeypatch.chdir(tmp_path)
+    assert CliRunner().invoke(main, ["init"]).exit_code == 0
+    monkeypatch.chdir(tmp_path / folder)
+
+    judge = _mock_openai_client()
+    judge.chat.completions.create.return_value.choices[0].message.content = "0.9"
+    with (
+        patch("prompteval.eval.runner.OpenAI", return_value=_mock_openai_client()),
+        patch("prompteval.eval.judge.OpenAI", return_value=judge),
+    ):
+        result = CliRunner().invoke(main, ["run", "--prompt", prompt, "--tag", "baseline"])
+
+    assert result.exit_code == 0, result.output
+    assert "Running 5 examples" in result.output
+    assert "errors" not in result.output
+    assert Path(".prompteval/runs/baseline.json").exists()
+
+
+def test_dataset_in_the_current_folder_wins(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An eval that already worked keeps reading the same file."""
+    eval_file, prompt = _write_eval_dir(tmp_path, dataset_rows=3)
+    nested = tmp_path / "evals" / "evals"
+    nested.mkdir()
+    (nested / "dataset.jsonl").write_text('{"id": "other", "input": "hi"}\n')
+    monkeypatch.chdir(tmp_path)
+
+    with patch("prompteval.eval.runner.OpenAI", return_value=_mock_openai_client()):
+        result = CliRunner().invoke(
+            main, ["run", "--prompt", str(prompt), "--tag", "t", "--eval-file", str(eval_file)]
+        )
+
+    assert result.exit_code == 0, result.output
+    assert "Running 3 examples" in result.output
+
+
+def test_missing_dataset_names_both_places(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, prompt = _write_eval_dir(tmp_path)
+    (tmp_path / "evals" / "dataset.jsonl").unlink()
+    monkeypatch.chdir(tmp_path)
+
+    result = CliRunner().invoke(main, ["run", "--prompt", str(prompt), "--tag", "t"])
+
+    assert result.exit_code == 1
+    assert "Dataset file not found" in result.output
+    assert "Traceback" not in result.output
