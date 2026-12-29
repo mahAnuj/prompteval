@@ -14,9 +14,10 @@ required_checks: ["check (3.12)", "check (3.13)"]   # ci.yml's matrix jobs
 protected_paths:
   - action.yml                    # what users run in their own CI
   - action/**
-  - pyproject.toml                # version and dependencies: releases are the owner's
+  - pyproject.toml                # version and dependencies: releases are the owner's, and a merged bump publishes
   - src/prompteval/version.py
   - CHANGELOG.md
+  - .github/**                    # release.yml publishes when a merge raises the version
 cadence:
   build_cycles_per_day: 1
 max_turns: 60

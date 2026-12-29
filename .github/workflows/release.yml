@@ -1,47 +1,116 @@
 name: release
 
-# Publishes to PyPI as `prompteval-delta` when a version tag is pushed.
+# Publishes to PyPI as `prompteval-delta` by itself when a merge to main raises
+# the version, then tags it and writes the GitHub release. Any other push finds
+# nothing newer than PyPI and stops after the first job.
 #
-# Uses PyPI trusted publishing (OIDC): no API token is stored anywhere. One-time
-# setup on pypi.org -> Account -> Publishing -> "Add a new pending publisher":
+# So merging a version bump IS the release: see "Releasing" in CONTRIBUTING.md.
+#
+# Uses PyPI trusted publishing (OIDC): no API token is stored anywhere. PyPI
+# ties it to this file's name and to the environment, so change neither:
 #   PyPI project name: prompteval-delta
 #   Owner: mahAnuj   Repository: prompteval
 #   Workflow name: release.yml   Environment: pypi
 #
-# Release: bump src/prompteval/version.py and pyproject.toml, then
-#   git tag v0.2.0 && git push origin v0.2.0
+# Fallback: Actions -> release -> Run workflow does the same check and publish.
+#
 # The docs pin the Action to exact release tags (@v0.2.1). A moving v1 tag
 # would have to be pushed by hand: GitHub refuses the workflow token the
 # `workflows` permission needed to create a tag containing workflow files.
 
-# Only full version tags (v0.2.0). The Action's moving major tag (v1) also
-# starts with "v" and must not trigger a release.
 on:
   push:
-    tags: ["v*.*.*"]
+    branches: [main]
+  workflow_dispatch:
+
+# Each job asks for what it needs and nothing else.
+permissions: {}
+
+# One at a time, and never stop one half way.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  check:
+    # Not in a fork, and not by hand from another branch.
+    if: github.repository == 'mahAnuj/prompteval' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.compare.outputs.version }}
+      publish: ${{ steps.compare.outputs.publish }}
+      tagged: ${{ steps.compare.outputs.tagged }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this version newer than the one on PyPI?
+        id: compare
+        run: |
+          set -euo pipefail
+          version="$(grep -Po '^__version__ = "\K[^"]+' src/prompteval/version.py)"
+          project="$(grep -Po '^version = "\K[^"]+' pyproject.toml)"
+          [ "$version" = "$project" ] || { echo "::error::version.py says $version, pyproject.toml says $project"; exit 1; }
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$version' is not a plain x.y.z version"; exit 1; }
+          # Fails the job when PyPI can't be asked, so a bad answer never publishes.
+          latest="$(curl -fsS --retry 3 https://pypi.org/pypi/prompteval-delta/json | jq -er .info.version)"
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]] || { echo "::error::PyPI answered '$latest'"; exit 1; }
+          newest="$(printf '%s\n%s\n' "$latest" "$version" | sort -V | tail -n 1)"
+          if [ "$version" = "$latest" ] || [ "$newest" != "$version" ]; then publish=false; else publish=true; fi
+
+          # A tag from an earlier attempt must hold exactly what would be published.
+          tagged=false
+          if [ "$publish" = true ] && [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            tagged=true
+            git fetch --depth=1 origin "refs/tags/v$version:refs/tags/v$version"
+            git diff --exit-code --stat "v$version" HEAD -- src pyproject.toml uv.lock README.md LICENSE \
+              || { echo "::error::v$version is already tagged with other code. Raise the version."; exit 1; }
+          fi
+          # Without notes there is no release to write afterwards.
+          if [ "$publish" = true ] && ! awk -v v="$version" '/^## / && $2 == v { found = 1 } END { exit !found }' CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no '## $version' section"; exit 1
+          fi
+          { echo "version=$version"; echo "publish=$publish"; echo "tagged=$tagged"; } >> "$GITHUB_OUTPUT"
+          echo "main has $version, PyPI has $latest: publish=$publish" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # The same checks as ci.yml, on both supported Pythons.
+  test:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+      - run: uv python pin ${{ matrix.python-version }}
+      - run: uv sync --all-extras --dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src tests
+      - run: uv run pytest -q
+
   build:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
-      - name: Tag matches package version
-        run: |
-          tag="${GITHUB_REF_NAME#v}"
-          pkg="$(grep -Po '__version__ = "\K[^"]+' src/prompteval/version.py)"
-          test "$tag" = "$pkg" || { echo "tag v$tag != version $pkg"; exit 1; }
-      - name: Tests
-        run: uv sync --dev && uv run pytest -q
       - name: Build sdist and wheel
         run: uv build
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
+  # The only job that can prove to PyPI who it is. It uploads what was built and
+  # runs no code from the package.
   publish:
     needs: build
     runs-on: ubuntu-latest
@@ -54,3 +123,21 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  release:
+    needs: [check, publish]
+    if: needs.check.outputs.tagged == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag this commit and write the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          # The notes are this version's section of the changelog.
+          awk -v v="$VERSION" '/^## / { on = ($2 == v); next } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

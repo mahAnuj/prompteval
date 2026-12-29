@@ -119,6 +119,7 @@ commands: `init`, `bootstrap`, `criteria`, `dataset`, `demo`, `models`, `run`, `
 
 ## Conventions
 
+- **Merging a version bump publishes to PyPI** (`.github/workflows/release.yml`), and that can't be undone. Never merge one without the maintainer's explicit yes to releasing that version. See "Releasing" in CONTRIBUTING.md.
 - Line length 100, target Python 3.12.
 - Formatting is ruff's, not black's — `uv run ruff format .`.
 - `assert` is allowed in tests only (`per-file-ignores`).
