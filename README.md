@@ -7,18 +7,26 @@
 prompteval is **pytest for LLM prompts**. You define a small golden test set and one or more scorers. You run it against your v1 prompt, then your v2 prompt, then ask it to compare. You get back a single report:
 
 ```
-                          v1          v2          Δ        95% CI         p
-─────────────────────────────────────────────────────────────────────────────
-mentions_required_terms   0.84        0.79        −0.05    [−0.13, +0.03]  0.21
-professional_tone         0.81        0.83        +0.02    [−0.05, +0.09]  0.58
-─────────────────────────────────────────────────────────────────────────────
-total cost                $0.158      $0.099      −37%     [−42%, −32%]   <0.001
-avg latency               1.4s        1.1s        −21%     [−28%, −14%]   <0.001
+=== baseline vs short-prompt ===
+Paired examples: 24
+Models: baseline=gpt-4o-mini, short-prompt=gpt-4o-mini
+
+                          baseline      short-prompt    Δ             95% CI                p-value
+──────────────────────────────────────────────────────────────────────────────────────────────────────
+mentions_required_terms   0.85          0.84            -0.005        [-0.013, +0.004]      0.26
+professional_tone         0.83          0.82            -0.005        [-0.014, +0.004]      0.29
+──────────────────────────────────────────────────────────────────────────────────────────────────────
+total cost                $0.0084       $0.0048         -44%          [-45%, -42%]          <0.001
+avg latency               1.13s         0.96s           -15%          [-19%, -10%]          <0.001
 
 Quality verdict:  holds — no metric can have dropped by more than 0.05
-Cost verdict:     significant 37% reduction
-Recommendation:   ship v2 — cost savings real, quality holds
+Cost verdict:     significant 44% reduction (p<0.001)
+
+Recommendation:   ship short-prompt — cost savings real, quality holds
 ```
+
+_The report from `prompteval demo`, without its closing method note. The demo's
+two runs are illustrative: generated for it, not recorded from a model._
 
 Other tools can show you that version B costs less and scores two points higher. prompteval tells you **whether those two points, and the savings, are real**: paired confidence intervals on quality and cost, a holds / worse / inconclusive verdict, and a CI gate, open source with no account. See [docs/competitor-scan.md](docs/competitor-scan.md) for what each tool does, with sources (re-checked 2026-11-12).
 
@@ -316,7 +324,7 @@ the report says whose criteria it applied and what it was shown.
 prompteval compare baseline short-prompt
 ```
 
-You get the report shown at the top of this README — paired quality and cost deltas with 95% CIs, p-values, and a plain-English recommendation.
+You get a report like the one at the top of this README — paired quality and cost deltas with 95% CIs, p-values, and a plain-English recommendation.
 
 **How the recommendation is decided.** "No significant drop" is not the same as
 "quality holds": with 20 examples almost nothing is significant. So a scorer
