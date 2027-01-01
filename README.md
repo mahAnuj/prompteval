@@ -39,6 +39,12 @@ Other tools can show you that version B costs less and scores two points higher.
 > unrelated project. The import and the command are still `prompteval`. The
 > public API may still change before 1.0. Stars and issues welcome.
 
+**Watch:** [How to test an AI prompt before your customers do](https://youtu.be/t-7oLHqtOTo)
+(9 min 45 s, with chapters): a one-minute tour of every feature, then each one
+with the same small example.
+
+[<img src="https://img.youtube.com/vi/t-7oLHqtOTo/maxresdefault.jpg" alt="Video: how to test an AI prompt before your customers do" width="480">](https://youtu.be/t-7oLHqtOTo)
+
 **Guide and write-ups:** [product guide](https://anujmahajan.com/products/prompteval) ·
 [Is the cheaper model good enough?](https://anujmahajan.com/blog/is-the-cheaper-model-good-enough)
 (a worked comparison) ·
