@@ -332,6 +332,20 @@ prompteval compare baseline short-prompt
 
 You get a report like the one at the top of this README — paired quality and cost deltas with 95% CIs, p-values, and a plain-English recommendation.
 
+When a metric regressed or is inconclusive, the report also says **why B scored
+lower**: the examples where B scored below A, worst first (five per metric, then
+a count of the rest), with the reasoning each scorer saved. An example with no
+saved reasoning says so; nothing is invented. When quality holds, the section
+is left out.
+
+```
+Why short-prompt scored lower
+  accuracy (regressed)
+    ex-07: 1.00 -> 0.00: short-prompt: omits the refund deadline | baseline: cites the 30-day deadline
+    ex-12: 1.00 -> 0.00: short-prompt: no reason recorded
+    +3 more
+```
+
 **How the recommendation is decided.** "No significant drop" is not the same as
 "quality holds": with 20 examples almost nothing is significant. So a scorer
 counts as holding only when its worst plausible drop is within a margin (0.05

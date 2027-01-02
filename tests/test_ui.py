@@ -74,6 +74,14 @@ def test_compare_includes_the_judgement_and_its_reasons(server: tuple[int, str])
     detail = res["judgement"]["details"]["e0"]
     assert detail["first_order"] == "v2" and detail["second_order"] == "v2"
     assert len(res["a"]["examples"]) == 4 and res["b"]["examples"][0]["output"] == "GOOD"
+    assert res["report"]["why_lower"] == []  # B is better here: nothing to explain
+
+
+def test_the_page_draws_why_b_scored_lower() -> None:
+    from importlib.resources import files
+
+    page = files("prompteval.ui").joinpath("index.html").read_text()
+    assert "r.why_lower" in page and "no reason recorded" in page
 
 
 def test_criteria_edit_needs_the_token_and_stays_inside_criteria(

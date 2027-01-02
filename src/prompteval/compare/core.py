@@ -54,6 +54,8 @@ from prompteval.eval.runner import RunResult
 DEFAULT_MARGIN = 0.05
 #: Family-wise error rate for the ship decision.
 ALPHA = 0.05
+#: Most examples listed per metric in "Why B scored lower".
+WHY_LOWER_CAP = 5
 _N_RESAMPLES = 10_000
 _SEED = 42
 
@@ -81,6 +83,27 @@ class MetricDelta:
     decision_high: float | None = None
     # Quality metrics only: "ok" (within the margin), "regressed", "unclear".
     status: str = ""
+
+
+@dataclass(frozen=True)
+class LowerExample:
+    """One example where B scored lower than A on a metric, with the saved reasons."""
+
+    id: str
+    score_a: float
+    score_b: float
+    reasoning_a: str | None = None  # exactly as saved; None when none was recorded
+    reasoning_b: str | None = None
+
+
+@dataclass(frozen=True)
+class WhyLower:
+    """Why B scored lower on one regressed or unclear metric (#36)."""
+
+    metric: str
+    status: str  # "regressed" or "unclear"
+    examples: tuple[LowerExample, ...]  # worst first, at most `WHY_LOWER_CAP`
+    more: int = 0  # further lower-scoring examples not listed
 
 
 @dataclass(frozen=True)
@@ -117,6 +140,8 @@ class ComparisonReport:
     # evaluated and tokens are compared instead.
     unpriced_tags: tuple[str, ...] = ()
     token_deltas: tuple[MetricDelta, ...] = ()
+    # Per regressed/unclear scorer: the examples where B scored lower, with reasons (#36).
+    why_lower: tuple[WhyLower, ...] = ()
 
 
 # ---------------------------------------------------------------------------
@@ -617,7 +642,68 @@ def compute_comparison(
         judge_cost_b=run_b.total_judge_cost,
         unpriced_tags=unpriced_tags,
         token_deltas=token_deltas,
+        why_lower=_build_why_lower(run_a, run_b, scorer_deltas, common_ids, idx_a, idx_b),
     )
+
+
+def _outcome_for(example: object, scorer_name: str) -> tuple[float, str | None]:
+    """A scorer's (score, saved reasoning) on one example; reasoning is never invented."""
+    for s in example.scores:  # type: ignore[attr-defined]
+        if s.name == scorer_name:
+            return float(s.score), s.reasoning
+    return 0.0, None
+
+
+def _build_why_lower(
+    run_a: RunResult,
+    run_b: RunResult,
+    scorer_deltas: list[MetricDelta],
+    common_ids: list[str],
+    idx_a: list[int],
+    idx_b: list[int],
+) -> tuple[WhyLower, ...]:
+    """For each regressed/unclear scorer, the examples where B scored below A, worst first."""
+    out: list[WhyLower] = []
+    for d in scorer_deltas:
+        if d.status not in ("regressed", "unclear"):
+            continue
+        lower: list[LowerExample] = []
+        for ex_id, ia, ib in zip(common_ids, idx_a, idx_b, strict=True):
+            score_a, reason_a = _outcome_for(run_a.examples[ia], d.name)
+            score_b, reason_b = _outcome_for(run_b.examples[ib], d.name)
+            if score_b < score_a:
+                lower.append(LowerExample(ex_id, score_a, score_b, reason_a, reason_b))
+        if not lower:
+            continue
+        lower.sort(key=lambda e: (-(e.score_a - e.score_b), e.id))
+        out.append(
+            WhyLower(
+                metric=d.name,
+                status=d.status,
+                examples=tuple(lower[:WHY_LOWER_CAP]),
+                more=max(0, len(lower) - WHY_LOWER_CAP),
+            )
+        )
+    return tuple(out)
+
+
+def _why_lower_lines(report: ComparisonReport, *, markdown: bool) -> list[str]:
+    """The "Why B scored lower" section; empty when quality holds."""
+    if not report.why_lower:
+        return []
+    title = f"Why {report.tag_b} scored lower"
+    lines = [f"**{title}**" if markdown else title]
+    for w in report.why_lower:
+        lines.append(f"- {w.metric} ({w.status}):" if markdown else f"  {w.metric} ({w.status})")
+        for e in w.examples:
+            reason_b = e.reasoning_b if e.reasoning_b else "no reason recorded"
+            line = f"{e.id}: {e.score_a:.2f} -> {e.score_b:.2f}: {report.tag_b}: {reason_b}"
+            if e.reasoning_a:
+                line += f" | {report.tag_a}: {e.reasoning_a}"
+            lines.append(f"  - {line}" if markdown else f"    {line}")
+        if w.more:
+            lines.append(f"  - +{w.more} more" if markdown else f"    +{w.more} more")
+    return lines
 
 
 def _compatibility_warnings(run_a: RunResult, run_b: RunResult) -> tuple[str, ...]:
@@ -797,6 +883,10 @@ def render_text(report: ComparisonReport) -> str:
     judge = _judge_line(report)
     if judge:
         lines.append(judge)
+    why = _why_lower_lines(report, markdown=False)
+    if why:
+        lines.append("")
+        lines.extend(why)
     lines.append("")
     lines.append(_method_note(report))
 
@@ -877,6 +967,10 @@ def render_markdown(report: ComparisonReport) -> str:
     judge = _judge_line(report)
     if judge:
         lines.append(judge)
+    why = _why_lower_lines(report, markdown=True)
+    if why:
+        lines.append("")
+        lines.extend(why)
     lines.append("")
     lines.append(f"<sub>{_method_note(report)} Generated by prompteval.</sub>")
     return "\n".join(lines)

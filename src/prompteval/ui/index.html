@@ -179,6 +179,7 @@ function drawCompare() {
   const c = r.cost_delta, l = r.latency_delta;
   const pct = (d) => d.delta_pct === null ? signed(d.delta, 4) : signed(d.delta_pct, 0) + "%";
   const notes = [...(r.warnings || []), ...(r.notes || [])].map((n) => `<li>${esc(n)}</li>`).join("");
+  const why = (r.why_lower || []).map((w) => `<div style="margin-top:8px"><b>${esc(w.metric)}</b> <span class="faint">(${esc(w.status)})</span><ul class="small" style="margin:4px 0;padding-left:18px">${w.examples.map((e) => `<li><code>${esc(e.id)}</code> ${num(e.score_a)} → ${num(e.score_b)}: ${esc(b.tag)}: ${e.reasoning_b ? esc(e.reasoning_b) : "<i>no reason recorded</i>"}${e.reasoning_a ? ` <span class="muted">| ${esc(a.tag)}: ${esc(e.reasoning_a)}</span>` : ""}</li>`).join("")}${w.more ? `<li class="faint">+${w.more} more</li>` : ""}</ul></div>`).join("");
   const judgeHint = j ? `<span class="chip good">judged ${esc(j.judged_at || "")} · ${esc(j.model)}</span>`
     : `<span class="faint small">No side-by-side judgement for this pair yet: <code>prompteval compare ${esc(state.a)} ${esc(state.b)} --pairwise</code></span>`;
   $("#cmp").innerHTML = `
@@ -192,6 +193,7 @@ function drawCompare() {
           <tr><td>avg latency</td><td class="num">${num(l.value_a)}s</td><td class="num">${num(l.value_b)}s</td><td class="num">${pct(l)}</td><td class="num">[${signed(l.ci_low, 0)}%, ${signed(l.ci_high, 0)}%]</td><td class="num">${l.p_value === null ? "–" : (l.p_value < 0.001 ? "&lt;0.001" : num(l.p_value))}</td><td></td></tr>
         </tbody></table></div>
       ${notes ? `<ul class="notes small muted" style="margin:12px 0 0;padding-left:18px">${notes}</ul>` : ""}
+      ${why ? `<div style="margin-top:12px"><b>Why ${esc(b.tag)} scored lower</b>${why}</div>` : ""}
       <div style="margin-top:10px">${judgeHint}</div>
     </div>
     <details class="panel"><summary>Prompts</summary>
