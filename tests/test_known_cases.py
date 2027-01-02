@@ -6,6 +6,7 @@ and one of these flips, that is a regression in diagnosis, not a test to update.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -38,15 +39,30 @@ def test_case_2_certain_drop_on_one_scorer_is_dont_ship_and_names_it() -> None:
     assert "tone" not in report.recommendation
 
 
-def test_case_3_plausible_drop_is_inconclusive_and_never_ships() -> None:
-    # On this sample the measured drop is already past the margin, so the advice is
-    # "add examples to confirm"; a count appears only when the point estimate is
-    # inside the margin.
+def test_case_3_plausible_drop_is_inconclusive_with_an_example_count() -> None:
+    # True pass rate 80% -> 65%, cost down 30%. On this sample of 20 both prompts pass
+    # 17, so the drop is hidden: the right answer is "not yet", and how many more
+    # examples would settle it.
+    rng = np.random.default_rng(8)
+    a = (rng.random(20) < 0.80).astype(float)
+    b = (rng.random(20) < 0.65).astype(float)
+    assert a.sum() == b.sum() == 17
+    cost = rng.normal(1000, 50, 20)
+    report = compute_comparison(_run("v1", {"q": a}, cost), _run("v2", {"q": b}, cost * 0.7))
+    assert report.recommendation.startswith("inconclusive")
+    count = re.search(
+        r"about (\d+) examples would settle it \(you have 20\)", report.recommendation
+    )
+    assert count is not None
+    assert int(count[1]) > 20
+
+
+def test_case_3b_measured_drop_past_the_margin_asks_for_more_examples_to_confirm() -> None:
+    # The same true rates, on a sample where the measured drop is already past the
+    # margin but not certain. No count is given there, by design (compare/core.py).
     report = compute_comparison(*_plausible_drop_case())
     assert report.recommendation.startswith("inconclusive")
-    assert "examples would settle it" in report.recommendation or (
-        "add examples to confirm" in report.recommendation
-    )
+    assert "add examples to confirm" in report.recommendation
 
 
 def test_case_4_errors_only_in_b_are_dont_ship_even_when_b_is_cheaper() -> None:
